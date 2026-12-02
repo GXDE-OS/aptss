@@ -1,3 +1,22 @@
+aptss (5.0.1-3) UNRELEASED; urgency=medium
+
+  * 下载进度改为整批任务的整体进度（已下载字节/总大小），并发下载时不再出现
+    "显示的进度不是正在下载的文件"的困惑；单包下载时标题改为包名
+  * 任务提交与状态轮询改用 aria2 system.multicall 批量请求，200 包场景下每轮
+    的 RPC 调用从上千次降到 1 次（60 个小包实测下载总耗时 3.1s -> 1.0s）
+  * 修复 Ctrl+C 无法终止：进度脚本的信号 trap 补上 exit，中断后立即清理
+    aria2c；ss-apt-fast 检测到中断时不再继续进入 apt 安装阶段
+  * 新增坏源提示：读取 aria2 的 --log 日志，某个源连接失败但其它源仍可用时，
+    提示具体主机与原因（连接被拒绝/超时/未找到资源等）
+  * 超时与重试沿用 apt-fast.conf 中 _DOWNLOADER 的配置（--timeout、
+    --connect-timeout、--max-tries 等），并增加零字节增长看门狗：超过
+    timeout×(重试+1)+10 秒即放弃该包，改由 apt 兜底重新下载，避免整批任务
+    无限卡住
+  * aria2 RPC 端口改为带 token 校验并自动换端口重试，避免 aptss 与 apm
+    同时运行时互相误用对方的 RPC
+
+ -- shenmo <shenmo@spark-app.store>  Wed, 02 Dec 2026 21:10:00 +0800
+
 aptss (5.0.1-2) UNRELEASED; urgency=medium
 
   * ss-apt-fast-progress 增加 APTSS_PROGRESS_FORMAT=json：

@@ -1,3 +1,23 @@
+aptss (5.0.1-5) UNRELEASED; urgency=medium
+
+  * 修复「包都下载完了，aptss 还在等待」：完成判定只统计能查到 status 的任务，
+    被 aria2.remove 或已经查不到的 GID 既不算完成也不算失败，done+failed
+    永远凑不满任务总数，只能手动 kill。现在每个 GID 都要求有终态（完成/失败），
+    连续 3 轮查不到即按失败处理。
+  * 修复看门狗误杀排队中的包：以前对所有非终态任务按「字节数没增长」判定，
+    waiting（受 _MAXNUM 限制在排队、还没开始）的包字节恒为 0，批量更新时超过
+    阈值就被成批 remove。现在只判定 active 的任务，且从真正开始下载才计时。
+  * 修正 aria2 multicall 响应解析：aria2 对查不到的 GID 返回 {"code":..}
+    对象，原先只按 "],[" 切分会把错误元素和相邻元素粘成一段，状态与下标
+    整体错位；现在四种相邻组合都当分隔符，"第 n 段即第 n 个任务"。
+  * 超时/重试完全沿用 apt-fast.conf 中 _DOWNLOADER 的配置（--timeout、
+    --max-tries）；-m0（无限重试）按 3 次重试估算单包看门狗阈值，不再无限等待。
+  * 新增项目级 User-Agent：按脚本所属包取 aptss/<版本> 或 Spark-Store/<版本>，
+    覆盖配置里写死的 --user-agent=aptss/4.x；aptss 拉取源列表/配置的请求
+    也带上同一个 UA。
+
+ -- shenmo <shenmo@spark-app.store>  Sat, 12 Dec 2026 18:40:00 +0800
+
 aptss (5.0.1-4) UNRELEASED; urgency=medium
 
   * 修复下载进度回退成 aria2c 原始多行输出的问题：_DOWNLOADER 是单引号

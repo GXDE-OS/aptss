@@ -21,6 +21,32 @@ shopt -s nullglob
 
 THREADS=$(nproc 2>/dev/null || echo 4)
 
+# aptss 的项目级 UA；优先用 aptss 主脚本导出的值，直接运行时按所属包取版本。
+_aptss_ua_lib="${BASH_SOURCE[0]%/*}/../bashimport/aptss-ua.sh"
+if [ -r "$_aptss_ua_lib" ]; then
+  . "$_aptss_ua_lib"
+  APTSS_USER_AGENT="$(aptss_user_agent "${BASH_SOURCE[0]}")"
+else
+  APTSS_USER_AGENT="${APTSS_USER_AGENT:-aptss/unknown}"
+fi
+unset _aptss_ua_lib
+
+# 给下载命令补 --user-agent。
+# 配置文件里写死的 UA（历史上是 aptss/4.x）一律视为过时值覆盖掉：
+# 内置到 spark-store 时真正的 UA 是 Spark-Store/<版本>，只有由 aptss 包安装时才是
+# aptss/<版本>，靠配置无法表达，必须由脚本自己算。
+aptss_downloader_with_ua() {
+  local cmd="$1" ua
+  ua="$(aptss_user_agent "${BASH_SOURCE[0]}")"
+  cmd="$(printf '%s' "$cmd" \
+    | sed -e "s|--user-agent=[^ ]*|--user-agent=${ua}|g" \
+          -e "s|--user-agent[[:space:]][[:space:]]*[^ ][^ ]*|--user-agent=${ua}|g")"
+  case " $cmd " in
+    *" --user-agent=${ua} "*) printf '%s' "$cmd" ;;
+    *) printf '%s --user-agent=%q' "$cmd" "$ua" ;;
+  esac
+}
+
 # Set color variables.
 cGreen='\e[0;32m'
 cRed='\e[0;31m'
@@ -279,6 +305,7 @@ download_packages() { # download-dir
         # 否则进度脚本收到的是空值（--max-tries= 之类），aria2c 会启动失败并回退。
         # shellcheck disable=SC2086
         downloader="$(eval "printf '%s' \"$_DOWNLOADER\"")"
+        downloader="$(aptss_downloader_with_ua "$downloader")"
         # APTF_TOTAL_SIZE 让进度脚本能算出整批任务的整体进度，
         # 否则只能退化成"已获知大小之和"，百分比会来回跳。
         # APTF_DOWNLOADER 把配置里的 aria2 参数（超时、重试、证书等）原样交给
@@ -292,7 +319,7 @@ download_packages() { # download-dir
         [ "$rc" -ne 2 ] && return "$rc"
     fi
     # 没有 TTY 或 RPC 初始化失败时保持原来的 aria2c 行为
-    eval "$_DOWNLOADER"
+    eval "$(aptss_downloader_with_ua "$_DOWNLOADER")"
 }
 
 # 用户中断（Ctrl+C）时必须整体终止，不能继续进到 apt 阶段
@@ -896,4 +923,3 @@ else
 fi
 
 # After error or all done remove our lockfile (done with EXIT trap)
-

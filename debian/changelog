@@ -1,3 +1,19 @@
+aptss (5.3.11) UNRELEASED; urgency=medium
+
+  * 修正镜像组匹配：同一主机同时出现在通用镜像组和 GXDE 专用镜像组时，
+    优先使用匹配前缀最长的一组，并去重同组镜像，避免 GXDE 软件包被改写
+    到不同步的 Debian 镜像下载到哈希不一致的文件。
+  * 下载失败上报：下载器返回非零时打印警告并置失败状态；download-only
+    不再直接退出，改为记录失败后交由 apt 补齐缺失的包，与普通 install
+    一致走 apt 兜底。
+  * 在线配置/源列表下载增加 30 秒超时（--connect-timeout / --max-time），
+    可用 APTSS_CURL_CONNECT_TIMEOUT / APTSS_CURL_MAX_TIME 覆盖；列表下载
+    改为临时文件原子替换并加 -f，失败/空内容时保留旧文件；自动刷新失败
+    后冷却 600 秒（APTSS_LIST_RETRY_INTERVAL），显式 update/ssupdate
+    不受影响；避免同一流程重复下载 apt-fast.conf。
+
+ -- shenmo <shenmo@spark-app.store>  Thu, 01 Jan 2027 20:00:00 +0800
+
 aptss (5.3.10) UNRELEASED; urgency=medium
 
   * 安全修复（本地提权，CWE-379 / CWE-250）：apt-fast.conf 不再放在

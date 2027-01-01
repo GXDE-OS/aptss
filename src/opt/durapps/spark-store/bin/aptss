@@ -11,8 +11,8 @@ APTSS_LIST_RETRY_INTERVAL="${APTSS_LIST_RETRY_INTERVAL:-600}"
 
 # 在线配置/列表都很小，正常几百毫秒内即可下载完成。
 # 服务器无响应时不要让 apt 一直卡在“正在获取服务器配置和镜像列表”。
-APTSS_CURL_CONNECT_TIMEOUT="${APTSS_CURL_CONNECT_TIMEOUT:-2}"
-APTSS_CURL_MAX_TIME="${APTSS_CURL_MAX_TIME:-3}"
+APTSS_CURL_CONNECT_TIMEOUT="${APTSS_CURL_CONNECT_TIMEOUT:-30}"
+APTSS_CURL_MAX_TIME="${APTSS_CURL_MAX_TIME:-30}"
 
 # 项目级 UA：按脚本所属包取版本（aptss 或 spark-store）
 _aptss_ua_lib="${BASH_SOURCE[0]%/*}/bashimport/aptss-ua.sh"
